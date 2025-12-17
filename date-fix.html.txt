@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>日期无痕替换</title>
+<style>
+body { font-family: system-ui; padding: 12px; }
+canvas { max-width: 100%; border: 1px solid #ccc; margin-top: 10px; }
+button { padding: 10px 14px; font-size: 16px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h3>上传截图 → 自动改成今天日期</h3>
+<input type="file" accept="image/*" id="upload" />
+<br>
+<button id="run">开始处理</button>
+<br>
+<canvas id="c"></canvas>
+<br>
+<button id="save" style="display:none;">保存图片</button>
+
+<script>
+const upload = document.getElementById('upload');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let img = new Image();
+
+upload.onchange = e => {
+  img.src = URL.createObjectURL(e.target.files[0]);
+  img.onload = () => {
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+  };
+};
+
+document.getElementById('run').onclick = () => {
+  if (!img.src) return alert('先上传图片');
+
+  const now = new Date();
+  const Y = now.getFullYear();
+  const M = String(now.getMonth() + 1).padStart(2, '0');
+  const D = String(now.getDate()).padStart(2, '0');
+  const dateText = `${Y}-${M}-${D}`;
+
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // ===== 模板区域（按比例）=====
+  const dateAreas = [
+    { x: 0.28, y: 0.23, w: 0.44, h: 0.055 }, // 绿色时间戳
+    { x: 0.33, y: 0.33, w: 0.40, h: 0.05  }, // 中间日期
+    { x: 0.20, y: 0.15, w: 0.45, h: 0.045 } // 上方背景日期
+  ];
+
+  dateAreas.forEach(a => {
+    const x = Math.round(a.x * w);
+    const y = Math.round(a.y * h);
+    const rw = Math.round(a.w * w);
+    const rh = Math.round(a.h * h);
+
+    // 取背景色（左上角像素）
+    const bg = ctx.getImageData(x, y, 1, 1).data;
+    ctx.fillStyle = `rgb(${bg[0]},${bg[1]},${bg[2]})`;
+    ctx.fillRect(x, y, rw, rh);
+
+    // 写回日期
+    ctx.fillStyle = '#000';
+    ctx.font = `${rh * 0.8}px system-ui`;
+    ctx.textBaseline = 'top';
+    ctx.fillText(dateText, x + 2, y + 1);
+  });
+
+  document.getElementById('save').style.display = 'inline-block';
+};
+
+document.getElementById('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'fixed.png';
+  a.click();
+};
+</script>
+
+</body>
+</html>
